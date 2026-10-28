@@ -17,6 +17,7 @@ const state = {
   showGuideArrow: true,
   showPositionEvaluation: true,
   autoPlayOpponent: true,
+  allowNonBookMoves: false,
   aiDepth: 2,
 
   // Live game history
@@ -89,6 +90,20 @@ function persistStats() {
 
 function getActiveSequence() {
   return state.repertoire.find(item => item.id === state.activeSeqId) || state.repertoire[0];
+}
+
+function getBookProgress(seq = getActiveSequence()) {
+  if (!seq) return 0;
+  let ply = 0;
+  while (ply < state.currentPly && ply < seq.moves.length &&
+    state.moveHistory[ply]?.san.replace(/[+#!?]+$/g, '') === seq.moves[ply].replace(/[+#!?]+$/g, '')) {
+    ply++;
+  }
+  return ply;
+}
+
+function isOnBookLine(seq = getActiveSequence()) {
+  return !!seq && getBookProgress(seq) === state.currentPly;
 }
 
 /*************************************************************************
@@ -177,14 +192,18 @@ function attemptBoardMove(fromR, fromC, toR, toC, promoPiece = null) {
   // In Drill Practice Mode, verify against the active sequence's book move!
   if (state.mode === 'drill') {
     const seq = getActiveSequence();
-    if (seq && state.currentPly < seq.moves.length) {
+    if (seq && !isOnBookLine(seq) && !state.allowNonBookMoves) {
+      setCoachMessage('Return to the book line with the back controls or <strong>Restart</strong>, or enable <strong>Allow non-book moves</strong> in Settings.', 'warn');
+      return false;
+    }
+    if (seq && isOnBookLine(seq) && state.currentPly < seq.moves.length) {
       const expectedSan = seq.moves[state.currentPly];
       const isMatch =
         chosenMove.san.replace(/[+#!?]+$/g, '') === expectedSan.replace(/[+#!?]+$/g, '') ||
         chosenMove.san === expectedSan;
 
-      state.stats.attempts++;
-      if (!isMatch) {
+      if (!isMatch && !state.allowNonBookMoves) {
+        state.stats.attempts++;
         state.stats.streak = 0;
         persistStats();
         sound.playError();
@@ -196,7 +215,8 @@ function attemptBoardMove(fromR, fromC, toR, toC, promoPiece = null) {
         state.legalMovesFromSelected = [];
         drawChessBoard();
         return false;
-      } else {
+      } else if (isMatch) {
+        state.stats.attempts++;
         state.stats.correct++;
         state.stats.streak++;
         persistStats();
@@ -257,9 +277,11 @@ function executeValidatedMove(moveObj) {
 
   const seq = getActiveSequence();
   const plyIndex = state.currentPly;
+  const followsBook = seq && isOnBookLine(seq) &&
+    moveObj.san.replace(/[+#!?]+$/g, '') === seq.moves[plyIndex]?.replace(/[+#!?]+$/g, '');
   const noteText =
-    state.customNotes[plyIndex] ||
-    (seq && seq.notes && seq.notes[plyIndex]) ||
+    (state.mode !== 'drill' || followsBook ? state.customNotes[plyIndex] ||
+    (seq && seq.notes && seq.notes[plyIndex]) : '') ||
     '';
 
   state.moveHistory.push({
@@ -277,7 +299,9 @@ function executeValidatedMove(moveObj) {
 
   // Update coach commentary
   if (state.mode === 'drill' && seq) {
-    if (state.currentPly >= seq.moves.length) {
+    if (!isOnBookLine(seq)) {
+      setCoachMessage(`Exploring <strong>${moveObj.san}</strong> outside the book line. Play either side; book replies and hints are paused. Step back to the line or <strong>Restart</strong> to resume the drill.`, 'info');
+    } else if (state.currentPly === seq.moves.length) {
       state.stats.completed++;
       persistStats();
       sound.playSuccess();
@@ -307,7 +331,7 @@ function executeValidatedMove(moveObj) {
 function maybeTriggerOpponentAutoMove() {
   if (state.currentView !== 'studio' || state.mode !== 'drill' || !state.autoPlayOpponent) return;
   const seq = getActiveSequence();
-  if (!seq || state.currentPly >= seq.moves.length) return;
+  if (!seq || !isOnBookLine(seq) || state.currentPly >= seq.moves.length) return;
 
   const isOpponentTurn = state.engine.turn !== seq.side;
   if (!isOpponentTurn) return;
@@ -318,6 +342,7 @@ function maybeTriggerOpponentAutoMove() {
     pill.textContent = `Opponent playing book move...`;
   }
   state.opponentTimer = setTimeout(() => {
+    if (!state.autoPlayOpponent || !isOnBookLine(seq)) return;
     const expectedSan = seq.moves[state.currentPly];
     const legal = state.engine.getLegalMoves();
     const bookMove = legal.find(
@@ -683,8 +708,9 @@ function renderMoveList() {
   document.getElementById('plyCounterLabel').textContent = `${state.currentPly} / ${targetMoves.length} plies`;
 
   if (seq && state.mode === 'drill') {
-    const pct = seq.moves.length > 0 ? Math.min(100, Math.round((state.currentPly / seq.moves.length) * 100)) : 0;
-    document.getElementById('drillProgressBadge').textContent = `Ply ${state.currentPly} / ${seq.moves.length}`;
+    const bookPly = getBookProgress(seq);
+    const pct = seq.moves.length > 0 ? Math.min(100, Math.round((bookPly / seq.moves.length) * 100)) : 0;
+    document.getElementById('drillProgressBadge').textContent = isOnBookLine(seq) ? `Ply ${bookPly} / ${seq.moves.length}` : `Off book • ${bookPly} / ${seq.moves.length}`;
     document.getElementById('drillProgressBar').style.width = `${pct}%`;
   } else {
     document.getElementById('drillProgressBadge').textContent = `${state.currentPly} Plies`;

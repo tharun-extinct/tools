@@ -4,6 +4,14 @@ Drill > Gamits...
 How the pre-built Gambits sequences were stored without a PGN file
 
 
-Make the pieces drag and dropable, and tile selectable (current way of moving pieces)
+
+- Branch navigation / switch 
+    - like git branch switch with move notes and visual diff?
+    - 
+
+
+git remote set-url origin git@github.com:tharun-extinct/<project-name>.git
+ssh -T git@github.com
+
 
 

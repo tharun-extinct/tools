@@ -298,6 +298,13 @@
 
           <div class="pt-3 border-t border-slate-800/80 flex flex-col gap-3">
             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Board preferences</h4>
+            <div class="flex items-center justify-between gap-3 text-xs">
+              <div>
+                <span id="nonBookMovesLabel" class="text-slate-300">Allow non-book moves</span>
+                <p id="nonBookMovesHelp" class="text-[11px] text-slate-400 mt-1">Explore any legal move in Drill Practice. Book replies pause outside the line.</p>
+              </div>
+              <button id="toggleNonBookMovesBtn" type="button" role="switch" aria-checked="false" aria-labelledby="nonBookMovesLabel" aria-describedby="nonBookMovesHelp" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">OFF</button>
+            </div>
             <div class="flex items-center justify-between text-xs">
               <span class="text-slate-300">Board Theme</span>
               <select id="boardThemeSelect" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none">

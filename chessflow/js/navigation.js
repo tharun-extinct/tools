@@ -3,7 +3,7 @@ const HOME_PAGE = 'index.html';
 const SESSION_FIELDS = [
   'mode', 'sidebarTab', 'activeSeqId', 'boardFlipped', 'boardTheme',
   'showGuideArrow', 'showPositionEvaluation', 'autoPlayOpponent', 'aiDepth', 'moveHistory',
-  'currentPly', 'customNotes'
+  'currentPly', 'customNotes', 'allowNonBookMoves'
 ];
 let pageDraft = {};
 
@@ -60,6 +60,7 @@ function restoreStudioInputs() {
   document.getElementById('boardThemeSelect').value = state.boardTheme;
   document.getElementById('toggleGuideArrowBtn').textContent = state.showGuideArrow ? 'ON' : 'OFF';
   document.getElementById('toggleAutoOpponentBtn').textContent = state.autoPlayOpponent ? 'ON' : 'OFF';
+  renderNonBookMovesToggle();
   document.querySelectorAll('.ai-lvl-btn').forEach(btn => {
     btn.className = Number(btn.dataset.depth) === state.aiDepth
       ? 'ai-lvl-btn px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-semibold'

@@ -141,7 +141,7 @@ function bindStudioEvents() {
     state.showGuideArrow = true;
     document.getElementById('toggleGuideArrowBtn').textContent = 'ON';
     const seq = getActiveSequence();
-    if (seq && state.currentPly < seq.moves.length) {
+    if (seq && isOnBookLine(seq) && state.currentPly < seq.moves.length) {
       const nextSan = seq.moves[state.currentPly];
       const note = (seq.notes && seq.notes[state.currentPly]) || 'Follow the golden arrow on the board!';
       setCoachMessage(`💡 <strong>Book Hint:</strong> Play <strong>${nextSan}</strong> — ${escapeHtml(note)}`, 'info');
@@ -156,7 +156,7 @@ function bindStudioEvents() {
 
   document.getElementById('playBookMoveBtn')?.addEventListener('click', () => {
     const seq = getActiveSequence();
-    if (seq && state.currentPly < seq.moves.length) {
+    if (seq && isOnBookLine(seq) && state.currentPly < seq.moves.length) {
       const expectedSan = seq.moves[state.currentPly];
       const legal = state.engine.getLegalMoves();
       const bookMove = legal.find(
@@ -211,6 +211,17 @@ function bindStudioEvents() {
   });
 
   // Settings & Toggles
+  document.getElementById('toggleNonBookMovesBtn').addEventListener('click', () => {
+    state.allowNonBookMoves = !state.allowNonBookMoves;
+    renderNonBookMovesToggle();
+    savePageSession();
+    if (state.mode === 'drill') {
+      setCoachMessage(state.allowNonBookMoves
+        ? 'Non-book moves are allowed. Explore any legal move; step back to the book line to resume the drill.'
+        : 'Book moves only. If you are outside the line, step back or Restart to resume the drill.', 'info');
+    }
+  });
+
   document.getElementById('boardThemeSelect').addEventListener('change', e => {
     state.boardTheme = e.target.value;
     drawChessBoard();
@@ -374,6 +385,15 @@ function bindRetractableNavbar() {
     hideTimer = setTimeout(hide, 3500);
   });
   navbar.addEventListener('click', show);
+}
+
+function renderNonBookMovesToggle() {
+  const toggle = document.getElementById('toggleNonBookMovesBtn');
+  toggle.textContent = state.allowNonBookMoves ? 'ON' : 'OFF';
+  toggle.setAttribute('aria-checked', String(state.allowNonBookMoves));
+  toggle.className = 'px-3 py-1 rounded-lg text-xs font-semibold border ' + (state.allowNonBookMoves
+    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+    : 'bg-slate-800 text-slate-400 border-slate-700');
 }
 
 window.addEventListener('load', () => {

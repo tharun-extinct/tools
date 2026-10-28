@@ -155,7 +155,7 @@ function drawChessBoard() {
   }
 
   // Draw Guide / Book Move Arrow when in Drill Mode (or when Hint triggered)
-  if (state.mode === 'drill' && state.showGuideArrow && !state.boardDrag) {
+  if (state.mode === 'drill' && isOnBookLine() && state.showGuideArrow && !state.boardDrag) {
     const seq = getActiveSequence();
     if (seq && state.currentPly < seq.moves.length) {
       const expectedSan = seq.moves[state.currentPly];
