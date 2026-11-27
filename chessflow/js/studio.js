@@ -1,4 +1,8 @@
 function handleSquareInteraction(r, c) {
+  if (isPuzzleSetup()) {
+    editPuzzleSquare(r, c);
+    return;
+  }
   if (state.selectedSquare) {
     if (state.selectedSquare.r === r && state.selectedSquare.c === c) {
       state.selectedSquare = null;
@@ -53,7 +57,7 @@ function bindStudioEvents() {
     const piece = state.engine.board[from.r][from.c];
     boardPointer = {
       id: e.pointerId, from, startX: e.clientX, startY: e.clientY,
-      piece: piece && piece.color === state.engine.turn ? piece : null,
+      piece: piece && (isPuzzleSetup() || piece.color === state.engine.turn) ? piece : null,
       fen: state.engine.toFen(), flipped: state.boardFlipped, dragging: false
     };
     canvas.setPointerCapture(e.pointerId);
@@ -71,7 +75,7 @@ function bindStudioEvents() {
     if (!pointer.dragging) {
       pointer.dragging = true;
       state.selectedSquare = pointer.from;
-      state.legalMovesFromSelected = state.engine.getLegalMoves().filter(
+      state.legalMovesFromSelected = isPuzzleSetup() ? [] : state.engine.getLegalMoves().filter(
         m => m.from.r === pointer.from.r && m.from.c === pointer.from.c
       );
       canvas.style.cursor = 'grabbing';
@@ -91,9 +95,14 @@ function bindStudioEvents() {
     const to = getCoordsFromClientEvent(e.clientX, e.clientY);
     const unchanged = pointer.fen === state.engine.toFen() && pointer.flipped === state.boardFlipped;
     cancelBoardDrag();
-    if (!to || !unchanged) return;
+    if (!unchanged) return;
+    if (isPuzzleSetup() && pointer.dragging) {
+      movePuzzlePiece(pointer.from, to);
+      return;
+    }
+    if (!to) return;
     if (pointer.dragging) {
-      attemptBoardMove(pointer.from.r, pointer.from.c, to.r, to.c);
+      attemptBoardMove(pointer.from.r, pointer.from.c, to.r, to.c, null, false);
       drawChessBoard();
     } else {
       handleSquareInteraction(to.r, to.c);
@@ -114,9 +123,9 @@ function bindStudioEvents() {
       const promo = btn.getAttribute('data-promo');
       document.getElementById('promotionOverlay').classList.add('hidden');
       if (state.pendingPromotion) {
-        const { fromR, fromC, toR, toC } = state.pendingPromotion;
+        const { fromR, fromC, toR, toC, animate } = state.pendingPromotion;
         state.pendingPromotion = null;
-        attemptBoardMove(fromR, fromC, toR, toC, promo);
+        attemptBoardMove(fromR, fromC, toR, toC, promo, animate);
       }
     });
   });
@@ -177,6 +186,11 @@ function bindStudioEvents() {
   });
 
   document.getElementById('restartLineBtn').addEventListener('click', () => {
+    if (state.mode === 'puzzle') {
+      if (isPuzzleSetup()) resetPuzzleBoard(START_FEN);
+      else jumpToPly(0);
+      return;
+    }
     selectSequence(state.activeSeqId, { startAtBeginning: true });
     maybeTriggerAiSparMove();
     showToast('Sequence reset to move 1');
@@ -202,6 +216,8 @@ function bindStudioEvents() {
   document.getElementById('newSequenceBtn').addEventListener('click', () => {
     enterStudioWorkspace('record', 'coach');
     state.engine = new ChessEngine(START_FEN);
+    state.startFen = START_FEN;
+    state.puzzleInstructions = '';
     state.moveHistory = [];
     state.currentPly = 0;
     state.customNotes = {};
@@ -275,7 +291,7 @@ function bindStudioEvents() {
       state.moveHistory[state.currentPly - 1].note = val;
     }
     const seq = getActiveSequence();
-    if (seq) {
+    if (seq && state.mode !== 'puzzle') {
       seq.notes = seq.notes || {};
       seq.notes[state.currentPly - 1] = val;
       persistRepertoire();
@@ -285,6 +301,7 @@ function bindStudioEvents() {
 
   // Save to Library & Save to File Manager
   document.getElementById('saveToLibraryBtn').addEventListener('click', () => {
+    if (isPuzzleSetup()) { showToast('Record the puzzle solution before saving.', '⚠️'); return; }
     const newSeq = buildSequenceFromCurrentBoard();
     if (newSeq.moves.length === 0) {
       showToast('Make at least 1 move on the board to save a sequence!', '⚠️');
@@ -294,6 +311,7 @@ function bindStudioEvents() {
     state.activeSeqId = newSeq.id;
     persistRepertoire();
     renderAll();
+    savePageSession();
     showToast(`Saved "${newSeq.title}" (${newSeq.moves.length} plies) to Library!`);
   });
 
@@ -402,17 +420,19 @@ window.addEventListener('load', () => {
   const restored = restorePageSession();
   const params = new URLSearchParams(location.search);
   const mode = params.get('mode');
-  if (['drill', 'record', 'spar'].includes(mode)) state.mode = mode;
+  if (['drill', 'record', 'spar', 'puzzle'].includes(mode)) state.mode = mode;
   const sequenceId = params.get('sequence');
   if (sequenceId && state.repertoire.some(seq => seq.id === sequenceId)) {
     state.activeSeqId = sequenceId;
   }
   bindCommonEvents();
   bindStudioEvents();
+  bindPuzzleEvents();
   if (!restored || params.get('start') === '1') {
     // Sparring continues the current board; drill and record restart their line.
     if (!restored || state.mode !== 'spar' || restored.activeSeqId !== state.activeSeqId) {
-      selectSequence(state.activeSeqId);
+      if (state.mode === 'puzzle') startPuzzleCreation();
+      else selectSequence(state.activeSeqId);
     }
   }
   restoreStudioInputs();

@@ -3,7 +3,7 @@ const HOME_PAGE = 'index.html';
 const SESSION_FIELDS = [
   'mode', 'sidebarTab', 'activeSeqId', 'boardFlipped', 'boardTheme',
   'showGuideArrow', 'showPositionEvaluation', 'autoPlayOpponent', 'aiDepth', 'moveHistory',
-  'currentPly', 'customNotes', 'allowNonBookMoves'
+  'currentPly', 'customNotes', 'allowNonBookMoves', 'startFen', 'puzzleStage', 'puzzleTool', 'puzzleInstructions'
 ];
 let pageDraft = {};
 
@@ -54,7 +54,7 @@ function restorePageSession() {
 function restoreStudioInputs() {
   const seq = getActiveSequence();
   const params = new URLSearchParams(location.search);
-  const keepDraft = params.get('start') !== '1' || state.mode === 'spar';
+  const keepDraft = params.get('start') !== '1' || state.mode === 'spar' || state.mode === 'puzzle';
   document.getElementById('saveSequenceTitleInput').value = keepDraft && pageDraft.title != null ? pageDraft.title : seq.title;
   document.getElementById('saveSequenceSideSelect').value = keepDraft && pageDraft.side != null ? pageDraft.side : seq.side || 'w';
   document.getElementById('boardThemeSelect').value = state.boardTheme;
@@ -88,6 +88,7 @@ function enterStudioWorkspace(modeKey, preferredTab = 'coach') {
     return;
   }
   switchSidebarTab(['coach', 'library', 'save', 'settings'].includes(preferredTab) ? preferredTab : 'coach');
+  history.replaceState(null, '', location.pathname + '?mode=' + state.mode);
   renderAll();
   if (pageDraft.note != null) {
     document.getElementById('moveNoteInput').value = pageDraft.note;

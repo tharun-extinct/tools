@@ -7,7 +7,11 @@ const STATS_KEY = 'chessflow_stats_v1';
 const state = {
   currentView: document.body.dataset.page, // 'home' | 'studio'
   sidebarTab: 'coach', // 'coach' | 'library' | 'save' | 'settings'
-  mode: 'drill', // 'drill' | 'record' | 'spar'
+  mode: 'drill', // 'drill' | 'record' | 'spar' | 'puzzle'
+  startFen: START_FEN,
+  puzzleStage: 'setup',
+  puzzleTool: 'move',
+  puzzleInstructions: '',
   repertoire: [],
   activeSeqId: 'italian-gambit-main',
   filterCategory: 'all',
@@ -124,7 +128,10 @@ function selectSequence(seqId, { startAtBeginning = false } = {}) {
   if (!seq) return;
 
   state.boardFlipped = seq.side === 'b';
-  state.engine = new ChessEngine(START_FEN);
+  state.startFen = seq.startFen || START_FEN;
+  state.engine = new ChessEngine(state.startFen);
+  if (state.mode === 'puzzle') state.puzzleStage = 'solution';
+  state.puzzleInstructions = seq.instructions || '';
   state.moveHistory = [];
   state.currentPly = 0;
   state.selectedSquare = null;
@@ -138,13 +145,13 @@ function selectSequence(seqId, { startAtBeginning = false } = {}) {
   if (titleInput) titleInput.value = seq.title;
   if (sideInput) sideInput.value = seq.side || 'w';
 
-  if (state.mode === 'record' && !startAtBeginning) {
+  if (['record', 'puzzle'].includes(state.mode) && !startAtBeginning) {
     // Opening a recording loads its moves; Restart explicitly starts a fresh run.
     loadFullSequenceIntoHistory(seq);
   } else {
     setCoachMessage(
       `Loaded <strong>${escapeHtml(seq.title)}</strong> (${seq.side === 'w' ? 'White' : 'Black'} perspective). ${
-        seq.notes && seq.notes[0] ? escapeHtml(seq.notes[0]) : 'Make the next book move on the board!'
+        seq.instructions ? escapeHtml(seq.instructions) : seq.notes && seq.notes[0] ? escapeHtml(seq.notes[0]) : 'Make the next book move on the board!'
       }`,
       'info'
     );
@@ -155,7 +162,8 @@ function selectSequence(seqId, { startAtBeginning = false } = {}) {
 }
 
 function loadFullSequenceIntoHistory(seq) {
-  state.engine = new ChessEngine(START_FEN);
+  state.startFen = seq.startFen || START_FEN;
+  state.engine = new ChessEngine(state.startFen);
   state.moveHistory = [];
   for (let i = 0; i < seq.moves.length; i++) {
     const m = state.engine.makeMoveBySan(seq.moves[i]);
@@ -171,7 +179,8 @@ function loadFullSequenceIntoHistory(seq) {
   state.currentPly = state.moveHistory.length;
 }
 
-function attemptBoardMove(fromR, fromC, toR, toC, promoPiece = null) {
+function attemptBoardMove(fromR, fromC, toR, toC, promoPiece = null, animate = true) {
+  if (state.mode === 'puzzle' && state.puzzleStage === 'setup') return false;
   const legal = state.engine.getLegalMoves();
   const candidates = legal.filter(
     m => m.from.r === fromR && m.from.c === fromC && m.to.r === toR && m.to.c === toC
@@ -180,7 +189,7 @@ function attemptBoardMove(fromR, fromC, toR, toC, promoPiece = null) {
 
   // Check if promotion choice is needed
   if (candidates[0].promotion && !promoPiece) {
-    state.pendingPromotion = { fromR, fromC, toR, toC };
+    state.pendingPromotion = { fromR, fromC, toR, toC, animate };
     document.getElementById('promotionOverlay').classList.remove('hidden');
     return false;
   }
@@ -224,7 +233,7 @@ function attemptBoardMove(fromR, fromC, toR, toC, promoPiece = null) {
     }
   }
 
-  executeValidatedMove(chosenMove);
+  executeValidatedMove(chosenMove, { animate });
   return true;
 }
 
@@ -264,7 +273,8 @@ function animatePieceGlide(moveObj) {
   state.animFrameId = requestAnimationFrame(step);
 }
 
-function executeValidatedMove(moveObj) {
+function executeValidatedMove(moveObj, { animate = true } = {}) {
+  if (state.mode === 'puzzle' && state.puzzleStage === 'setup') return;
   clearOpponentTimer();
   // If we stepped back earlier, truncate future history before pushing new move
   if (state.currentPly < state.moveHistory.length) {
@@ -281,7 +291,7 @@ function executeValidatedMove(moveObj) {
     moveObj.san.replace(/[+#!?]+$/g, '') === seq.moves[plyIndex]?.replace(/[+#!?]+$/g, '');
   const noteText =
     (state.mode !== 'drill' || followsBook ? state.customNotes[plyIndex] ||
-    (seq && seq.notes && seq.notes[plyIndex]) : '') ||
+    (state.mode !== 'puzzle' && seq && seq.notes && seq.notes[plyIndex]) : '') ||
     '';
 
   state.moveHistory.push({
@@ -295,7 +305,7 @@ function executeValidatedMove(moveObj) {
   state.selectedSquare = null;
   state.legalMovesFromSelected = [];
 
-  animatePieceGlide(moveObj);
+  if (animate) animatePieceGlide(moveObj);
 
   // Update coach commentary
   if (state.mode === 'drill' && seq) {
@@ -316,7 +326,7 @@ function executeValidatedMove(moveObj) {
       setCoachMessage(noteMsg, 'info');
       maybeTriggerOpponentAutoMove();
     }
-  } else if (state.mode === 'record') {
+  } else if (state.mode === 'record' || state.mode === 'puzzle') {
     setCoachMessage(
       `Recorded <strong>${moveObj.san}</strong> (ply ${state.currentPly}). Add a coaching note below or click <strong>Save to Library / Save to File Manager</strong> anytime.`,
       'info'
@@ -433,11 +443,12 @@ function minimax(engine, depth, alpha, beta, maximizing) {
 }
 
 function jumpToPly(targetPly) {
+  if (state.mode === 'puzzle' && state.puzzleStage === 'setup') return;
   clearOpponentTimer();
   const clamped = Math.max(0, Math.min(targetPly, state.moveHistory.length));
   state.currentPly = clamped;
   if (clamped === 0) {
-    state.engine = new ChessEngine(START_FEN);
+    state.engine = new ChessEngine(state.startFen || START_FEN);
   } else {
     state.engine = new ChessEngine(state.moveHistory[clamped - 1].fenAfter);
   }
@@ -463,9 +474,18 @@ function sequenceToPgn(seq) {
   ];
 
   const tokens = [];
+  if (seq.startFen && seq.startFen !== START_FEN) {
+    headers.push('[SetUp "1"]', `[FEN "${seq.startFen}"]`);
+  }
+  if (seq.kind === 'puzzle') {
+    headers.push('[Puzzle "1"]', `[Instructions "${(seq.instructions || '').replace(/["\\\r\n]/g, ' ')}"]`);
+  }
+  const initial = new ChessEngine(seq.startFen || START_FEN);
+  const blackFirst = initial.turn === 'b';
   for (let i = 0; i < seq.moves.length; i++) {
-    if (i % 2 === 0) {
-      tokens.push(`${Math.floor(i / 2) + 1}.`);
+    const offset = i + (blackFirst ? 1 : 0);
+    if (offset % 2 === 0 || i === 0) {
+      tokens.push(`${initial.fullMove + Math.floor(offset / 2)}.${offset % 2 ? '..' : ''}`);
     }
     tokens.push(seq.moves[i]);
     const note = seq.notes && seq.notes[i];
@@ -506,7 +526,8 @@ function parsePgnToSequence(pgnText, fallbackTitle = 'Imported PGN Sequence') {
   }
 
   // Validate moves through ChessEngine
-  const testEngine = new ChessEngine(START_FEN);
+  const startFen = pgnText.match(/\[FEN\s+"([^"]+)"\]/i)?.[1] || START_FEN;
+  const testEngine = new ChessEngine(startFen);
   const validMoves = [];
   for (const mSan of moves) {
     const res = testEngine.makeMoveBySan(mSan);
@@ -519,7 +540,10 @@ function parsePgnToSequence(pgnText, fallbackTitle = 'Imported PGN Sequence') {
     title,
     eco,
     category: 'Custom',
-    side: 'w',
+    side: new ChessEngine(startFen).turn,
+    startFen,
+    kind: /\[Puzzle\s+"1"\]/i.test(pgnText) ? 'puzzle' : 'sequence',
+    instructions: pgnText.match(/\[Instructions\s+"([^"]*)"\]/i)?.[1] || '',
     moves: validMoves,
     notes
   };
@@ -570,7 +594,7 @@ function buildSequenceFromCurrentBoard() {
   const moves =
     state.moveHistory.length > 0
       ? state.moveHistory.map(m => m.san)
-      : currentSeq
+      : currentSeq && state.mode !== 'puzzle'
       ? currentSeq.moves.slice()
       : [];
   const notes = {};
@@ -582,8 +606,11 @@ function buildSequenceFromCurrentBoard() {
   return {
     id: 'custom-' + Date.now(),
     title: rawTitle || (currentSeq ? currentSeq.title + ' (Custom)' : 'Custom Gambit Line'),
-    eco: 'Custom • Recorded Sequence',
+    eco: state.mode === 'puzzle' ? 'Puzzle • Recorded Solution' : 'Custom • Recorded Sequence',
     category: 'Custom',
+    kind: state.mode === 'puzzle' || currentSeq?.kind === 'puzzle' ? 'puzzle' : 'sequence',
+    startFen: state.startFen || START_FEN,
+    instructions: state.puzzleInstructions || '',
     side,
     moves,
     notes
@@ -724,17 +751,20 @@ function renderMoveList() {
   }
 
   const rows = [];
-  for (let i = 0; i < maxLen; i += 2) {
-    const moveNum = Math.floor(i / 2) + 1;
+  const initial = new ChessEngine(state.startFen || START_FEN);
+  const offset = initial.turn === 'b' ? 1 : 0;
+  for (let slot = 0; slot < maxLen + offset; slot += 2) {
+    const i = slot - offset;
+    const moveNum = Math.floor(slot / 2) + initial.fullMove;
     const wPlayed = state.moveHistory[i];
     const bPlayed = state.moveHistory[i + 1];
     const wBook = seq && seq.moves[i] ? seq.moves[i] : '';
     const bBook = seq && seq.moves[i + 1] ? seq.moves[i + 1] : '';
 
-    const wLabel = wPlayed ? wPlayed.san : state.mode === 'drill' ? '•••' : '';
+    const wLabel = i < 0 ? '—' : wPlayed ? wPlayed.san : state.mode === 'drill' ? '•••' : '';
     const bLabel = bPlayed ? bPlayed.san : state.mode === 'drill' && bBook ? '•••' : '';
 
-    const wActive = state.currentPly === i + 1;
+    const wActive = i >= 0 && state.currentPly === i + 1;
     const bActive = state.currentPly === i + 2;
 
     rows.push(`
@@ -754,7 +784,7 @@ function renderMoveList() {
   container.querySelectorAll('.ply-jump-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const ply = parseInt(btn.getAttribute('data-ply'), 10);
-      if (ply <= state.moveHistory.length) {
+      if (ply > 0 && ply <= state.moveHistory.length) {
         jumpToPly(ply);
       }
     });
@@ -783,8 +813,11 @@ function renderHeaderAndEval() {
   }
 
   const pill = document.getElementById('turnStatusPill');
-  const legal = state.engine.getLegalMovesWithoutSan();
-  if (legal.length === 0) {
+  const settingUp = state.mode === 'puzzle' && state.puzzleStage === 'setup';
+  const legal = settingUp ? [] : state.engine.getLegalMovesWithoutSan();
+  if (settingUp) {
+    pill.textContent = 'Set up position';
+  } else if (legal.length === 0) {
     if (state.engine.inCheck(state.engine.turn)) {
       pill.textContent = `Checkmate! ${state.engine.turn === 'w' ? 'Black' : 'White'} wins`;
       pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
@@ -912,6 +945,7 @@ function switchSidebarTab(tabKey) {
 
 function renderModeButtons() {
   const modeMeta = {
+    puzzle: { label: '🧩 Puzzle Creation', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
     drill: { label: '🎯 Drill Practice', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
     record: { label: '⏺️ Record Sequence', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
     spar: { label: '⚔️ Free Play / AI', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' }
@@ -940,6 +974,7 @@ function renderAll() {
   if (state.currentView === 'studio') {
     renderRepertoireList();
     renderHeaderAndEval();
+    if (typeof renderPuzzleEditor === 'function') renderPuzzleEditor();
     renderMoveList();
     renderTelemetry();
     drawChessBoard();

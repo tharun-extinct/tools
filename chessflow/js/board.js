@@ -77,7 +77,7 @@ function drawChessBoard() {
 
       // Highlight king in check
       const p = state.engine.board[r][c];
-      if (p && p.type === 'k' && p.color === state.engine.turn && state.engine.inCheck(p.color)) {
+      if (!(state.mode === 'puzzle' && state.puzzleStage === 'setup') && p && p.type === 'k' && p.color === state.engine.turn && state.engine.inCheck(p.color)) {
         const grad = ctx.createRadialGradient(
           sc * sq + sq / 2, sr * sq + sq / 2, sq * 0.1,
           sc * sq + sq / 2, sr * sq + sq / 2, sq * 0.55

@@ -79,6 +79,34 @@
         </div>
       </div>
 
+      <section id="puzzleEditor" class="puzzle-editor" hidden aria-label="Puzzle creation">
+        <strong id="puzzleStageLabel">1. Set up position</strong>
+        <div id="puzzleSetupTools">
+          <p>Move either colour freely. Drag pieces off the board to remove them, or select Erase. Choose a piece below, then click a square or drag it onto the board.</p>
+          <div id="puzzlePalette" class="puzzle-palette" role="group" aria-label="Piece palette"></div>
+          <div class="puzzle-actions" role="group" aria-label="Position tools">
+            <button type="button" data-puzzle-tool="move">Move</button>
+            <button type="button" data-puzzle-tool="erase">Erase</button>
+            <button id="clearPuzzleBoardBtn" type="button">Clear board</button>
+            <button id="resetPuzzleBoardBtn" type="button">Starting position</button>
+          </div>
+          <label>Side to move <select id="puzzleTurnSelect"><option value="w">White</option><option value="b">Black</option></select></label>
+          <fieldset class="puzzle-castling"><legend>Castling allowed (reset after editing pieces; enable only if king and rook have never moved)</legend>
+            <label><input type="checkbox" data-castling="K"> White O-O</label>
+            <label><input type="checkbox" data-castling="Q"> White O-O-O</label>
+            <label><input type="checkbox" data-castling="k"> Black O-O</label>
+            <label><input type="checkbox" data-castling="q"> Black O-O-O</label>
+          </fieldset>
+        </div>
+        <label for="puzzleInstructions">Puzzle instructions</label>
+        <textarea id="puzzleInstructions" rows="2" placeholder="For example: White to move and win material."></textarea>
+        <div class="puzzle-actions">
+          <button id="recordPuzzleSolutionBtn" type="button">Record solution →</button>
+          <button id="editPuzzlePositionBtn" type="button" hidden>Edit starting position</button>
+          <button id="testPuzzleBtn" type="button" hidden>Test solution</button>
+        </div>
+      </section>
+
       <!-- Evaluation + Canvas Board Wrapper -->
       <div id="boardLayout" class="w-full max-w-[540px] flex items-stretch gap-2.5 justify-center">
         <!-- Vertical Evaluation Bar -->
@@ -196,6 +224,7 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Opening &amp; Gambit Library</h2>
+            <button id="newPuzzleBtn" type="button" class="text-[11px] font-semibold text-emerald-300">+ New Puzzle</button>
             <button id="newSequenceBtn" type="button" class="text-[11px] font-semibold text-amber-400 hover:text-amber-300 transition">
               + New Line
             </button>
@@ -207,8 +236,8 @@
             <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
               <button type="button" data-filter="all" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">All</button>
               <button type="button" data-filter="Gambit" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 whitespace-nowrap">Gambits</button>
-              <button type="button" data-filter="White" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 whitespace-nowrap">For White</button>
-              <button type="button" data-filter="Black" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 whitespace-nowrap">For Black</button>
+              <button type="button" data-filter="White" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 whitespace-nowrap">White</button>
+              <button type="button" data-filter="Black" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 whitespace-nowrap">Black</button>
               <button type="button" data-filter="Custom" class="rep-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 whitespace-nowrap">Saved</button>
             </div>
           </div>
@@ -420,6 +449,7 @@
   <script src="js/navigation.js"></script>
   <script src="js/common.js"></script>
   <script src="js/board.js"></script>
+  <script src="js/puzzle.js"></script>
   <script src="js/studio.js"></script>
 </body>
 </html>
