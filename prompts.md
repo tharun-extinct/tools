@@ -19,4 +19,3 @@ git remote set-url origin git@github.com:tharun-extinct/<project-name>.git
 ssh -T git@github.com
 
 
-
