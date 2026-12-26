@@ -8,18 +8,19 @@ try {
     $shell = New-Object -ComObject WScript.Shell
 
     Write-Host ''
-    Write-Host 'KEEP UNLOCKED IS RUNNING' -ForegroundColor Green
-    Write-Host 'Sends an F15 keypress every 30 seconds to prevent ordinary idle locking.'
-    Write-Host 'You can minimize this terminal. Close it or press Ctrl+C to stop.'
-    Write-Host 'Normal idle timing resumes after it stops; no settings are changed.'
+    Write-Host 'Hawk Eye 🦅' -ForegroundColor Green
+    Write-Host 'Sends an F15 keypress every 60 seconds to prevent ordinary idle locking.'
+    # Write-Host 'You can minimize this terminal. Close it to stop immediately (Ctrl+C can take up to 30 seconds).'
+    # Write-Host 'Normal idle timing resumes after it stops; no settings are changed.'
     Write-Host ''
-    Write-Host 'F15 may activate a shortcut if an app has assigned one.'
-    Write-Host 'Company-enforced locking or script restrictions may still apply.'
+    # Write-Host 'F15 may activate a shortcut if an app has assigned one.'
+    # Write-Host 'Company-enforced locking or script restrictions may still apply.'
     Write-Host ''
 
     while ($true) {
         $shell.SendKeys('{F15}')
-        Start-Sleep -Seconds 30
+        # Block this thread between keypresses; no polling or pipeline work.
+        [System.Threading.Thread]::Sleep(60000)
     }
 }
 catch {
@@ -31,3 +32,4 @@ finally {
         [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
     }
 }
+
