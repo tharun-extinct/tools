@@ -4,11 +4,11 @@ $ErrorActionPreference = 'Stop'
 $shell = $null
 
 try {
-    $Host.UI.RawUI.WindowTitle = 'Keep unlocked - close this window to stop'
+    $Host.UI.RawUI.WindowTitle = 'Hawk Eye'
     $shell = New-Object -ComObject WScript.Shell
 
     Write-Host ''
-    Write-Host 'Hawk Eye 🦅' -ForegroundColor Green
+    Write-Host 'Hawk Eye' -ForegroundColor Green
     Write-Host 'Sends an F15 keypress every 60 seconds to prevent ordinary idle locking.'
     # Write-Host 'You can minimize this terminal. Close it to stop immediately (Ctrl+C can take up to 30 seconds).'
     # Write-Host 'Normal idle timing resumes after it stops; no settings are changed.'
