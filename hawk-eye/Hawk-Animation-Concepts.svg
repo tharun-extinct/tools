@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 354" width="1080" height="354" role="img" aria-labelledby="title desc">
   <title id="title">Three animated Hawk Eye terminal mascots</title>
-  <desc id="desc">From left to right, an amber-eyed hawk blinks, a perched hawk turns its head, and a flying hawk beats its wings. The three terminal windows contain only the mascots.</desc>
+  <desc id="desc">From left to right, an amber-eyed hawk blinks, a perched hawk faces forward and blinks, and a flying hawk beats its wings. Each terminal shows the F15 status line above its mascot.</desc>
   <style>
     .pixel { shape-rendering: crispEdges }
     .blink { animation: blink 4.8s step-end infinite }
     .lid { opacity: 0; animation: lid 4.8s step-end infinite }
-    .perch-head { animation: glance 5.6s step-end infinite }
     .chest { animation: breathe 2.4s step-end infinite }
     .wing-up { animation: up 1.28s step-end infinite }
     .wing-level { opacity: 0; animation: level 1.28s step-end infinite }
@@ -13,7 +12,6 @@
     .flying { animation: bob 1.28s step-end infinite }
     @keyframes blink { 0%, 86%, 93%, 100% { opacity: 1 } 89% { opacity: 0 } }
     @keyframes lid { 0%, 86%, 93%, 100% { opacity: 0 } 89% { opacity: 1 } }
-    @keyframes glance { 0%, 42%, 76%, 100% { transform: translate(0, 0) } 48%, 68% { transform: translate(-2px, 1px) } }
     @keyframes breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(1px) } }
     @keyframes up { 0%, 100% { opacity: 1 } 25%, 50%, 75% { opacity: 0 } }
     @keyframes level { 0%, 50%, 100% { opacity: 0 } 25%, 75% { opacity: 1 } }
@@ -26,24 +24,33 @@
       <rect width="336" height="322" rx="12" fill="#101214" stroke="#32343a"/>
       <path d="M12 0h312q12 0 12 12v18H0V12Q0 0 12 0" fill="#1e2125"/>
       <path d="M0 30h336" stroke="#32343a"/>
+      <text x="10" y="49" fill="#e4e5e8" font-family="monospace" font-size="7.2">Sends an F15 keypress every 60 seconds to prevent ordinary idle locking.</text>
       <path d="M273 15h8m11-4h8v8h-8zM311 11l8 8m0-8-8 8" fill="none" stroke="#777b83" stroke-width="1.2"/>
     </g>
-    <g id="face-side">
-      <path fill="#3b2824" d="M16 2h4V1h6v1h4v2h3v3h2v5h1v5h-2v3h-3v3h-4v2h-7v-2h-5v-3h-3v-4h-2V9h2V6h2V4h2z"/>
-      <path fill="#75442f" d="M16 4h4V2h7v1h4v3h2v4h-3l-5-2-7 3-3 5 3 5 7 3h-6v-2h-4v-3h-2v-3h-2v-6h2V7h2V5h1z"/>
-      <path fill="#ad6b45" d="M17 4h4V3h6v1h4v2h1v3h-3V7h-5V6h-5v2h-4V6h2z"/>
-      <path fill="#d68b52" d="M20 3h3v2h-3zm6 0h2v1h2v2h-3V5h-1zM14 5h3v1h-1v2h-3V7h1z"/>
-      <path fill="#c4a68a" d="M16 8h4v1h3v2h-4v2h-3v3h-2v-5h2zM12 15h2v3h2v2h3v2h-3v-1h-2v-2h-2z"/>
-      <path fill="#6e7774" d="M17 13h4v-2h7v1h4v3h-2v2h-3v2h-8v-2h-2zM32 10h2v1h1v3h-2v-2h-1z"/>
-      <path fill="#292526" d="M18 12h4v-2h5v1h3v3h-2v2h-3v1h-4v-1h-3zM32 11h3v3h-1v1h-2z"/>
-      <path fill="#f5ae48" d="M21 12h2v-1h4v1h1v2h-2v2h-3v-1h-2zm12 0h2v2h-2z"/>
-      <path fill="#ec7837" d="M21 13h2v2h3v1h-3v-1h-2z"/>
-      <path fill="#1b1818" d="M24 11h3v3h-3zm10 1h1v1h-1z"/>
-      <path fill="#ffe5a9" d="M23 11h1v1h-1z"/>
-      <path fill="#e5af57" d="M28 15h2v-2h4v1h2v2h1v3h-2v-1h-3v1h-5v-2h1z"/>
-      <path fill="#aab7af" d="M32 15h3v1h1v2h1v2h-1v2h-1v-2h-1v-2h-2z"/>
-      <path fill="#48555a" d="M34 16h2v2h1v2h-1v2h-1v-2h-1z"/>
-      <path fill="#b08263" d="M19 18h4v1h5v2h-3v2h-4v-1h-3v-2h1z"/>
+    <g id="face-front">
+      <path fill="#322321" d="M0 12h2V8h3V5h4V3h5V2h8v1h5v2h4v3h3v4h2v12h-2v4h-3v3h-5v2H10v-2H5v-3H2v-4H0z"/>
+      <path fill="#673c2c" d="M1 14h2V9h3V6h5V4h5V3h5v1h5v2h5v3h2v4h2v10h-2v4h-3v3h-6v2H12v-2H6v-3H3v-4H1z"/>
+      <path fill="#885036" d="M4 10h3V7h5V5h4v1h3V4h5v2h5v3h3v5h-3l-5-4-5 1-4 4-6-4-5 3zm-1 9h3v4h3v3h4v3H8v-2H5v-3H3zm30 0h-3v4h-3v3h-4v3h5v-2h3v-3h2z"/>
+      <path fill="#b67145" d="M8 7h4V5h4v2h2v3h-3V8h-3v2H8zm13-2h4v2h4v3h-3V8h-3v2h-4V7h2zM4 12h3v1h3v2H6v2H4zm28 0h-3v1h-3v2h4v2h2z"/>
+      <path fill="#d18d59" d="M11 6h3v1h2v2h-2V8h-3zM23 6h2v1h3v2h-2V8h-3zM6 8h3v1H7v2H5V9h1zm24 0h-3v1h2v2h2V9h-1z"/>
+      <path fill="#b4977b" d="M6 12h3v1h4v2h3v4h-2v4h-3v1H8v-2H6v-3H5v-5h1zm24 0h-3v1h-4v2h-3v4h2v4h3v1h3v-2h2v-3h1v-5h-1z"/>
+      <path fill="#6f7771" d="M7 15h3v1h4v2h1v3h-3v2H8v-2H6v-5h1zm22 0h-3v1h-4v2h-1v3h3v2h4v-2h2v-5h-1z"/>
+      <path fill="#292522" d="M7 15h3v1h3v1h2v3h-2v1H8v-1H7zm22 0h-3v1h-3v1h-2v3h2v1h5v-1h1z"/>
+      <g class="blink">
+        <path fill="#e87834" d="M8 16h2v1h3v1h1v2h-2v1H9v-1H8zm20 0h-2v1h-3v1h-1v2h2v1h3v-1h1z"/>
+        <path fill="#ffb449" d="M8 17h1v2h1v1h3v1H9v-1H8zm20 0h-1v2h-1v1h-3v1h4v-1h1z"/>
+        <path fill="#171719" d="M9 16h2v1h2v2H9zm18 0h-2v1h-2v2h4z"/>
+        <path fill="#ffe8bb" d="M9 16h1v1H9zm17 0h1v1h-1z"/>
+      </g>
+      <path class="lid" fill="#a17a5b" d="M7 18h3v1h4v1H9v-1H7zm22 0h-3v1h-4v1h5v-1h2z"/>
+      <path fill="#d2ae82" d="M16 10h1v2h2v-2h1v3h1v2h-2v2h-2v-2h-2v-2h1z"/>
+      <path fill="#d89b47" d="M16 17h4v1h1v2h1v3h3v1h3v1h-5v1H13v-1H8v-1h3v-1h3v-3h1v-2h1z"/>
+      <path fill="#f3c566" d="M16 17h4v1h1v2h-2v-1h-2v1h-2v-2h1z"/>
+      <path fill="#53402f" d="M15 21h1v2h-1zm5 0h1v2h-1z"/>
+      <path fill="#819490" d="M17 20h2v2h1v4h-1v3h-1v2h-1v-3h-1v-5h1z"/>
+      <path fill="#28373c" d="M18 22h1v2h1v2h-1v3h-1v2h-1v-5h1z"/>
+      <path fill="#aa7655" d="M6 24h4v1h3v1h2v2h-4v-1H8v-1H6zm24 0h-4v1h-3v1h-2v2h4v-1h3v-1h2z"/>
+      <path fill="#58372b" d="M11 29h4v1h6v-1h4v2h-3v1h-8v-1h-3z"/>
     </g>
   </defs>
 
@@ -54,32 +61,10 @@
 
   <!-- Front-facing portrait. Coordinates sit on a six-pixel grid. -->
   <g class="pixel" transform="translate(76 86) scale(6)">
-    <path fill="#322321" d="M0 12h2V8h3V5h4V3h5V2h8v1h5v2h4v3h3v4h2v12h-2v4h-3v3h-5v2H10v-2H5v-3H2v-4H0z"/>
-    <path fill="#673c2c" d="M1 14h2V9h3V6h5V4h5V3h5v1h5v2h5v3h2v4h2v10h-2v4h-3v3h-6v2H12v-2H6v-3H3v-4H1z"/>
-    <path fill="#885036" d="M4 10h3V7h5V5h4v1h3V4h5v2h5v3h3v5h-3l-5-4-5 1-4 4-6-4-5 3zm-1 9h3v4h3v3h4v3H8v-2H5v-3H3zm30 0h-3v4h-3v3h-4v3h5v-2h3v-3h2z"/>
-    <path fill="#b67145" d="M8 7h4V5h4v2h2v3h-3V8h-3v2H8zm13-2h4v2h4v3h-3V8h-3v2h-4V7h2zM4 12h3v1h3v2H6v2H4zm28 0h-3v1h-3v2h4v2h2z"/>
-    <path fill="#d18d59" d="M11 6h3v1h2v2h-2V8h-3zM23 6h2v1h3v2h-2V8h-3zM6 8h3v1H7v2H5V9h1zm24 0h-3v1h2v2h2V9h-1z"/>
-    <path fill="#b4977b" d="M6 12h3v1h4v2h3v4h-2v4h-3v1H8v-2H6v-3H5v-5h1zm24 0h-3v1h-4v2h-3v4h2v4h3v1h3v-2h2v-3h1v-5h-1z"/>
-    <path fill="#6f7771" d="M7 15h3v1h4v2h1v3h-3v2H8v-2H6v-5h1zm22 0h-3v1h-4v2h-1v3h3v2h4v-2h2v-5h-1z"/>
-    <path fill="#292522" d="M7 15h3v1h3v1h2v3h-2v1H8v-1H7zm22 0h-3v1h-3v1h-2v3h2v1h5v-1h1z"/>
-    <g class="blink">
-      <path fill="#e87834" d="M8 16h2v1h3v1h1v2h-2v1H9v-1H8zm20 0h-2v1h-3v1h-1v2h2v1h3v-1h1z"/>
-      <path fill="#ffb449" d="M8 17h1v2h1v1h3v1H9v-1H8zm20 0h-1v2h-1v1h-3v1h4v-1h1z"/>
-      <path fill="#171719" d="M9 16h2v1h2v2H9zm18 0h-2v1h-2v2h4z"/>
-      <path fill="#ffe8bb" d="M9 16h1v1H9zm17 0h1v1h-1z"/>
-    </g>
-    <path class="lid" fill="#a17a5b" d="M7 18h3v1h4v1H9v-1H7zm22 0h-3v1h-4v1h5v-1h2z"/>
-    <path fill="#d2ae82" d="M16 10h1v2h2v-2h1v3h1v2h-2v2h-2v-2h-2v-2h1z"/>
-    <path fill="#d89b47" d="M16 17h4v1h1v2h1v3h3v1h3v1h-5v1H13v-1H8v-1h3v-1h3v-3h1v-2h1z"/>
-    <path fill="#f3c566" d="M16 17h4v1h1v2h-2v-1h-2v1h-2v-2h1z"/>
-    <path fill="#53402f" d="M15 21h1v2h-1zm5 0h1v2h-1z"/>
-    <path fill="#819490" d="M17 20h2v2h1v4h-1v3h-1v2h-1v-3h-1v-5h1z"/>
-    <path fill="#28373c" d="M18 22h1v2h1v2h-1v3h-1v2h-1v-5h1z"/>
-    <path fill="#aa7655" d="M6 24h4v1h3v1h2v2h-4v-1H8v-1H6zm24 0h-4v1h-3v1h-2v2h4v-1h3v-1h2z"/>
-    <path fill="#58372b" d="M11 29h4v1h6v-1h4v2h-3v1h-8v-1h-3z"/>
+    <use href="#face-front"/>
   </g>
 
-  <!-- Perched silhouette with a head turn and one-cell chest motion. -->
+  <!-- Front-facing perched hawk with a blink and one-cell chest motion. -->
   <g class="pixel" transform="translate(445 84) scale(4.15)">
     <path fill="#3b2722" d="M28 40h8v-3h2v11h-1v3h-2v2h-4v-2h-2v-4h-1z"/>
     <path fill="#815033" d="M33 43h3v5h-1v3h-2v-2h-1v-4h1z"/>
@@ -96,7 +81,7 @@
     <path fill="#6d4734" d="M31 37h2v3h2v2h-2v-1h-2zm4 2h2v2h1v2h-2v-2h-1zm-1 4h2v3h-2z"/>
     <path fill="#c28e4d" d="M18 44h3v3h-1v2h-3v2h-2v-2h1v-2h2zm6 0h3v2h-1v3h2v1h2v2h-2v-1h-4v1h-3v-2h2v-2h1z"/>
     <path fill="#171719" d="M14 50h2v2h-2zm6 1h2v2h-2zm9 0h2v2h-2z"/>
-    <g class="perch-head"><use href="#face-side"/></g>
+    <use href="#face-front" transform="translate(9 0) scale(.75)"/>
   </g>
 
   <!-- Three stepped wing poses built around a fixed front-facing head. -->

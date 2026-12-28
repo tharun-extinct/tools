@@ -27,6 +27,13 @@ I don't want to switch while it's running, just store the last input of the anim
 
 
 
-How do we optimize the memory of the terminal window? 
 
+
+- The animation looks too blury, can you increase pixel density.
+
+
+
+## Input
+
+- Instead of pro-actively listening for the inputs. Animation Selection should be 
 

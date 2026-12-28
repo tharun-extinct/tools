@@ -10,12 +10,14 @@ $terminalModeChanged = $false
 $alternateScreen = $false
 $originalEncoding = $null
 $escape = [string][char]27
+$status = 'Sends an F15 keypress every 60 seconds to prevent ordinary idle locking.'
 
 function Format-HawkFrame {
     param(
         [string[]]$Rows,
         [int]$WindowWidth,
-        [int]$WindowHeight
+        [int]$WindowHeight,
+        [int]$HeaderHeight
     )
 
     # One terminal cell displays two vertical pixels. Leave the last column
@@ -23,13 +25,14 @@ function Format-HawkFrame {
     $spriteWidth = $Rows[0].Length
     $spriteHeight = [int][Math]::Ceiling($Rows.Count / 2.0)
     $cellWidth = [Math]::Min($spriteWidth, $WindowWidth - 1)
-    $cellHeight = [Math]::Min($spriteHeight, $WindowHeight)
+    $availableHeight = $WindowHeight - $HeaderHeight
+    $cellHeight = [Math]::Min($spriteHeight, $availableHeight)
     if ($cellWidth -lt 1 -or $cellHeight -lt 1) {
         return ''
     }
 
     $left = 1 + [int][Math]::Floor(($WindowWidth - $cellWidth) / 2.0)
-    $top = 1 + [int][Math]::Floor(($WindowHeight - $cellHeight) / 2.0)
+    $top = $HeaderHeight + 1 + [int][Math]::Floor(($availableHeight - $cellHeight) / 2.0)
     $left = [Math]::Min($left, $WindowWidth - $cellWidth)
     $cropX = [int][Math]::Floor(($spriteWidth - $cellWidth) / 2.0)
     $cropY = 2 * [int][Math]::Floor(($spriteHeight - $cellHeight) / 2.0)
@@ -124,6 +127,10 @@ public static class HawkEyeConsole
         }
     }
 
+    if (-not $alternateScreen) {
+        Write-Host $status
+    }
+
     $selectors = @{ '1' = 'Portrait'; '2' = 'Perched'; '3' = 'Flight' }
     $frameCache = @{}
     $activeAnimation = ''
@@ -170,11 +177,17 @@ public static class HawkEyeConsole
             }
             if ($lastFrame -eq -1) {
                 [Console]::Write("$escape[2J")
+                $headerWidth = [Math]::Max(1, $windowWidth - 1)
+                $headerLines = [regex]::Matches($status, ".{1,$headerWidth}(?:\s+|$)|.{1,$headerWidth}")
+                $headerHeight = [Math]::Min($headerLines.Count, $windowHeight)
+                for ($row = 0; $row -lt $headerHeight; $row++) {
+                    [Console]::Write("$escape[$($row + 1);1H$($headerLines[$row].Value.TrimEnd())")
+                }
             }
             $frame = $sprite.Order[$pose]
             if ($frame -ne $lastFrame) {
                 if (-not $frameCache.ContainsKey($frame)) {
-                    $frameCache[$frame] = Format-HawkFrame -Rows $sprite.Frames[$frame].Rows -WindowWidth $windowWidth -WindowHeight $windowHeight
+                    $frameCache[$frame] = Format-HawkFrame -Rows $sprite.Frames[$frame].Rows -WindowWidth $windowWidth -WindowHeight $windowHeight -HeaderHeight $headerHeight
                 }
                 [Console]::Write($frameCache[$frame])
                 $lastFrame = $frame
