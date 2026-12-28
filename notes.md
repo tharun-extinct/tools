@@ -13,3 +13,20 @@ What I changed (quick links):
 - HTML updated to use those classes and an accessible label in background_remover_app.html.
 
 If you prefer to keep everything in one file (single-file app), I can inline the stylesheet back into the HTML head while keeping the semantic classes and accessibility fixes — want me to do that?
+
+
+
+ 
+- 
+Can you able to increase the pixel density of the animation.
+
+Instead of load all the scripts / code at once, why can't progressive loads it?
+
+I don't want to switch while it's running, just store the last input of the animations in the system and load when it turned on. for switch, the user 
+
+
+
+
+How do we optimize the memory of the terminal window? 
+
+
