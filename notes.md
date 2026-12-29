@@ -35,5 +35,3 @@ I don't want to switch while it's running, just store the last input of the anim
 
 ## Input
 
-- Instead of pro-actively listening for the inputs. Animation Selection should be 
-

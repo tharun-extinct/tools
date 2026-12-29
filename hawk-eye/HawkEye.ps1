@@ -1,5 +1,6 @@
 param(
-    [ValidateSet('Portrait', 'Perched', 'Flight')]
+    # Edit the default below or pass -Animation when launching Hawk Eye.
+    [ValidateSet('Portrait', 'Perched', 'Flight', 'None')]
     [string]$Animation = 'Portrait'
 )
 
@@ -76,8 +77,8 @@ try {
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $nextKeypress = 60000
 
-    if ($Host.Name -eq 'ConsoleHost' -and
-        -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
+    if ($Animation -ne 'None' -and $Host.Name -eq 'ConsoleHost' -and
+        -not [Console]::IsOutputRedirected) {
 
         if (-not ('HawkEyeConsole' -as [type])) {
             Add-Type -TypeDefinition @'
@@ -107,6 +108,8 @@ public static class HawkEyeConsole
         }
         if ($terminalModeChanged) {
             $sprites = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'HawkSprites.psd1')
+            $sprite = $sprites.Animations[$Animation]
+            $transparentRow = '.' * $sprite.Frames[0].Rows[0].Length
             $foreground = New-Object 'System.Collections.Generic.Dictionary[char,string]'
             $background = New-Object 'System.Collections.Generic.Dictionary[char,string]'
             $foreground[[char]'.'] = '39'
@@ -124,19 +127,19 @@ public static class HawkEyeConsole
             [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
             $alternateScreen = $true
             [Console]::Write("$escape[?1049h$escape[?25l")
+
+            $frameCache = @{}
+            $windowWidth = 0
+            $windowHeight = 0
+            $lastFrame = -1
+            $pose = 0
+            $nextFrame = $clock.ElapsedMilliseconds + $sprite.Durations[0]
         }
     }
 
     if (-not $alternateScreen) {
         Write-Host $status
     }
-
-    $selectors = @{ '1' = 'Portrait'; '2' = 'Perched'; '3' = 'Flight' }
-    $frameCache = @{}
-    $activeAnimation = ''
-    $windowWidth = 0
-    $windowHeight = 0
-    $lastFrame = -1
 
     while ($true) {
         $now = $clock.ElapsedMilliseconds
@@ -146,29 +149,13 @@ public static class HawkEyeConsole
         }
 
         if ($alternateScreen) {
-            if ([Console]::KeyAvailable) {
-                $key = [string]([Console]::ReadKey($true).KeyChar)
-                if ($selectors.ContainsKey($key)) {
-                    $Animation = $selectors[$key]
-                }
-            }
-            $newWidth = [Console]::WindowWidth
-            $newHeight = [Console]::WindowHeight
-
-            if ($activeAnimation -ne $Animation) {
-                $activeAnimation = $Animation
-                $sprite = $sprites.Animations[$activeAnimation]
-                $transparentRow = '.' * $sprite.Frames[0].Rows[0].Length
-                $pose = 0
-                $nextFrame = $now + $sprite.Durations[0]
-                $frameCache.Clear()
-                $lastFrame = -1
-            }
-            elseif ($now -ge $nextFrame) {
+            if ($now -ge $nextFrame) {
                 $pose = ($pose + 1) % $sprite.Order.Count
                 $nextFrame = $now + $sprite.Durations[$pose]
             }
 
+            $newWidth = [Console]::WindowWidth
+            $newHeight = [Console]::WindowHeight
             if ($windowWidth -ne $newWidth -or $windowHeight -ne $newHeight) {
                 $windowWidth = $newWidth
                 $windowHeight = $newHeight
@@ -192,9 +179,11 @@ public static class HawkEyeConsole
                 [Console]::Write($frameCache[$frame])
                 $lastFrame = $frame
             }
+            Start-Sleep -Milliseconds 35
         }
-
-        Start-Sleep -Milliseconds 35
+        else {
+            Start-Sleep -Milliseconds ([Math]::Max(0, $nextKeypress - $clock.ElapsedMilliseconds))
+        }
     }
 }
 catch {
